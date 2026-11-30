@@ -89,5 +89,5 @@ end
 Las decisiones anteriores no dependen únicamente de revisión manual; se validan en cada ejecución de `mvn clean verify` mediante dos suites ArchUnit:
 1. **`ArchitectureTest`:** Verifica que `..domain..` y `..application..` jamás dependan de `..adapters..`, y que `..domain..` no importe `java.sql..`, `javax.swing..` ni `org.springframework..`.
 2. **`RestArchitectureTest`:** Garantiza que ni el dominio ni la capa de aplicación conozcan controladores o DTOs de `..adapters.in.rest..`.
-```[cite: 3]
+```
 
