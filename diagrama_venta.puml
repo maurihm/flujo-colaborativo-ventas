@@ -1,66 +1,106 @@
-@startuml diagrama_venta
-
+@startuml diagrama_venta_v1
 skinparam classAttributeIconSize 0
-skinparam monochrome true
 skinparam shadowing false
 skinparam packageStyle rectangle
 skinparam linetype ortho
 
-package "Adaptadores (Exterior)" {
-    class InMemoryVentaRepository
+package "Adaptadores Primarios (Entrada)" {
+  package "Web REST + Cliente Angular (Nginx /api)" {
+    class ProductoRestController
+    class VentaRestController
+    class SistemaInfoRestController
+    class ApiExceptionHandler
+  }
+  package "Escritorio Java Swing (MVC + SwingWorker)" {
+    class SwingApplication
+    class MainFrame
+    class VentaSwingController
+  }
+}
+
+package "Núcleo Hexagonal (Agnóstico de Infraestructura)" {
+  package "Puertos de Entrada (ports.in)" {
+    interface RegistrarProductoUseCase
+    interface CrearVentaUseCase
+    interface ConfirmarVentaUseCase
+  }
+  package "Aplicación y Patrones (application)" {
+    class VentaFacade <<Facade>>
+    class RegistrarProductoService
+    class CrearVentaService
+    class ConfirmarVentaService
+    interface PoliticaDescuento <<Strategy>>
+    class SinDescuento
+    class DescuentoEstudiante
+    class ActualizadorInventario
+    class BitacoraVenta
+  }
+  package "Dominio Puro (domain)" {
+    class Producto
+    class Venta
+    class DetalleVenta
+    class Cliente
+    class Dinero
+    class VentaFactory <<Factory>>
+    class DetalleVentaFactory <<Factory>>
+    interface VentaObserver <<Observer>>
+  }
+  package "Puertos de Salida (ports.out)" {
+    interface ProductoRepository
+    interface VentaRepository
+  }
+}
+
+package "Adaptadores Secundarios (Salida)" {
+  package "Persistencia ORM PostgreSQL 16 (hibernate)" {
+    class ProductoHibernateRepository
+    class VentaHibernateRepository
+  }
+  package "Persistencia SQL Directo (jdbc)" {
+    class ProductoJdbcRepository
+    class VentaJdbcRepository
+  }
+  package "Pruebas Rápidas (memory)" {
     class InMemoryProductoRepository
+    class InMemoryVentaRepository
+  }
 }
 
-package "Núcleo de la Aplicación" {
-    package "Puertos (Interfaces)" {
-        interface VentaRepository
-        interface ConfirmarVentaUseCase
-    }
+ProductoRestController --> RegistrarProductoUseCase
+ProductoRestController --> ProductoRepository
+VentaRestController --> VentaFacade
+SistemaInfoRestController ..> VersionResponseDto
+VentaSwingController --> RegistrarProductoService
+VentaSwingController --> VentaFacade
 
-    package "Aplicación (Servicios y Casos de Uso)" {
-        class VentaFacade <<Facade>>
-        class ConfirmarVentaService
-        
-        interface PoliticaDescuento <<Strategy>>
-        class DescuentoEstudiante
-        class SinDescuento
-        
-        class ActualizadorInventario
-        class BitacoraVenta
-    }
+RegistrarProductoUseCase <.. RegistrarProductoService
+CrearVentaUseCase <.. CrearVentaService
+ConfirmarVentaUseCase <.. ConfirmarVentaService
 
-    package "Dominio (Reglas de Negocio)" {
-        class Venta
-        class Producto
-        
-        class VentaFactory <<Factory>>
-        class DetalleVentaFactory <<Factory>>
-        
-        interface VentaObserver <<Observer>>
-    }
-}
+VentaFacade --> VentaFactory
+VentaFacade --> DetalleVentaFactory
+VentaFacade --> VentaRepository
+VentaFacade --> ConfirmarVentaService
 
-' Implementación de Adaptadores
+PoliticaDescuento <.. SinDescuento
+PoliticaDescuento <.. DescuentoEstudiante
+VentaObserver <.. ActualizadorInventario
+VentaObserver <.. BitacoraVenta
+ConfirmarVentaService o--> VentaObserver
+
+VentaFactory ..> Venta
+DetalleVentaFactory ..> DetalleVenta
+Venta *-- DetalleVenta
+Venta --> Cliente
+DetalleVenta --> Producto
+Producto --> Dinero
+Venta --> Dinero
+
+ProductoRepository <|.. ProductoHibernateRepository
+ProductoRepository <|.. ProductoJdbcRepository
+ProductoRepository <|.. InMemoryProductoRepository
+
+VentaRepository <|.. VentaHibernateRepository
+VentaRepository <|.. VentaJdbcRepository
 VentaRepository <|.. InMemoryVentaRepository
-ConfirmarVentaUseCase <|.. ConfirmarVentaService
-
-' Relaciones del Patrón Facade (El Orquestador)
-VentaFacade --> VentaFactory : Usa
-VentaFacade --> DetalleVentaFactory : Usa
-VentaFacade --> VentaRepository : Guarda
-VentaFacade --> ConfirmarVentaService : Delega
-
-' Relaciones del Patrón Strategy
-PoliticaDescuento <|.. DescuentoEstudiante
-PoliticaDescuento <|.. SinDescuento
-
-' Relaciones del Patrón Observer
-VentaObserver <|.. ActualizadorInventario
-VentaObserver <|.. BitacoraVenta
-ConfirmarVentaService o--> VentaObserver : Notifica lista de observadores
-
-' Relaciones del Patrón Factory
-VentaFactory ..> Venta : Instancia objeto válido
-DetalleVentaFactory ..> Producto : Vincula
-
 @enduml
