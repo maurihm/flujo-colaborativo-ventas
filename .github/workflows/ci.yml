@@ -1,12 +1,13 @@
-name: CI - Candidato de Liberacion TCSW Ventas
+name: CI Liberacion v1.0 TCSW Ventas
 
 on:
   push:
     branches:
       - main
       - "feature/c04-*"
+      - "feature/dg01-*"
     tags:
-      - "v*"
+      - "*"
   pull_request:
     branches:
       - main
@@ -14,7 +15,7 @@ on:
 
 jobs:
   backend-build-test:
-    name: Backend Java 11 + PostgreSQL 16 + JaCoCo
+    name: Backend Java 11 + PostgreSQL 16 + JaCoCo + SHA-256
     runs-on: ubuntu-latest
     services:
       postgres:
@@ -46,18 +47,22 @@ jobs:
           java-version: "11"
           cache: maven
 
-      - name: Ejecutar pruebas JUnit 5, ArchUnit, JaCoCo y empaquetar JAR
+      - name: Ejecutar mvn clean verify y generar checksum SHA-256
         env:
           DB_URL: jdbc:postgresql://localhost:5432/ventas_tcsw
           DB_USER: ventas_user
           DB_PASSWORD: ventas_pass
-        run: xvfb-run -a mvn -B clean package
+        run: |
+          xvfb-run -a mvn --batch-mode clean verify
+          sha256sum target/ventas-tcsw-*.jar | tee target/ventas-tcsw.jar.sha256
 
-      - name: Publicar artefacto JAR del candidato de liberacion
+      - name: Publicar artefacto JAR y checksum SHA-256
         uses: actions/upload-artifact@v4
         with:
           name: ventas-tcsw-jar
-          path: target/ventas-tcsw-*.jar
+          path: |
+            target/ventas-tcsw-*.jar
+            target/ventas-tcsw.jar.sha256
 
       - name: Publicar reporte de cobertura JaCoCo
         uses: actions/upload-artifact@v4
@@ -101,7 +106,7 @@ jobs:
           path: frontend-angular/dist/frontend-angular/browser/
 
   docker-compose-e2e:
-    name: Despliegue Limpio y Smoke Test E2E (Docker Compose)
+    name: Despliegue Limpio y Smoke Test E2E (Docker Compose v1.0)
     runs-on: ubuntu-latest
     needs:
       - backend-build-test
@@ -117,20 +122,25 @@ jobs:
           WEB_PORT: "4200"
         run: docker compose up -d --build
 
-      - name: Verificar recorrido E2E (Frontend Nginx + API REST + PostgreSQL)
+      - name: Verificar version, recorrido principal y rechazo 409 E2E
         run: |
           for i in $(seq 1 30); do
-            code=$(curl -s -o /dev/null -w "%{http_code}" http://localhost:4200/api/productos || true)
+            code=$(curl -s -o /dev/null -w "%{http_code}" http://localhost:4200/api/version || true)
             [ "$code" = "200" ] && break
             sleep 2
           done
+          curl -fsS http://localhost:4200/api/version | grep -q '"1.0.0"'
           curl -fsS http://localhost:4200/ | grep -q "<app-root"
           curl -fsS -X POST http://localhost:4200/api/productos \
             -H "Content-Type: application/json" \
-            -d '{"codigo":9401,"nombre":"Producto CI","precio":500.00,"existencia":10}'
+            -d '{"codigo":9401,"nombre":"Producto CI v1","precio":500.00,"existencia":10}'
           curl -fsS -X POST http://localhost:4200/api/ventas \
             -H "Content-Type: application/json" \
             -d '{"clienteNombre":"CI Runner","clienteEmail":"ci@uv.mx","items":[{"codigoProducto":9401,"cantidad":2}]}'
+          err_code=$(curl -s -o /dev/null -w "%{http_code}" -X POST http://localhost:4200/api/ventas \
+            -H "Content-Type: application/json" \
+            -d '{"clienteNombre":"CI Runner","clienteEmail":"ci@uv.mx","items":[{"codigoProducto":9401,"cantidad":99}]}')
+          [ "$err_code" = "409" ]
           stock=$(docker exec ventas-postgres psql -U ventas_user -d ventas_tcsw -tAc "SELECT existencia FROM producto WHERE codigo = 9401;")
           [ "$stock" = "8" ]
           docker compose ps
