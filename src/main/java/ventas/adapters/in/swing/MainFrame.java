@@ -8,7 +8,7 @@ public class MainFrame extends JFrame {
     private static final long serialVersionUID = 1L;
 
     public MainFrame(VentaSwingController controller, ProductoTableModel tableModel) {
-        super("Sistema de Ventas Cliente Swing (P07)");
+        super("Sistema de Ventas TCSW - Cliente Escritorio Swing (v1.0)");
         setDefaultCloseOperation(javax.swing.WindowConstants.EXIT_ON_CLOSE);
         setLayout(new BorderLayout(10, 10));
 

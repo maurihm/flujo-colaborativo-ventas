@@ -16,8 +16,8 @@ import java.util.concurrent.ExecutionException;
 public class VentaSwingController {
     private final RegistrarProductoService registrarService;
     private final VentaFacade ventaFacade;
-    
-    private static final String ERROR_TITLE = "Error"; 
+
+    private static final String ERROR_TITLE = "Error";
 
     public VentaSwingController(RegistrarProductoService registrarService, VentaFacade ventaFacade) {
         this.registrarService = registrarService;
@@ -90,7 +90,13 @@ public class VentaSwingController {
                 carrito.getBtnConfirmarVenta().setEnabled(true);
                 try {
                     Venta venta = get();
+                    for (ItemCarrito it : items) {
+                        it.getProducto().descontar(it.getCantidad());
+                    }
                     carrito.vaciar();
+                    if (parent != null) {
+                        parent.repaint();
+                    }
                     mostrarMensaje(parent,
                             "¡Venta confirmada exitosamente!\nFolio: " + venta.getId() + "\nTotal: $" + venta.calcularTotal().getMonto(),
                             "Venta Exitosa", JOptionPane.INFORMATION_MESSAGE);

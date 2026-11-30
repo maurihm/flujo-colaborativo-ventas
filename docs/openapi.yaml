@@ -1,12 +1,25 @@
 openapi: 3.1.0
 info:
   title: API de Ventas Prototipo TCSW
-  description: Contrato de interfaz REST para consulta y alta de productos y procesamiento de ventas.
-  version: 1.0.0-rc
+  description: Contrato de interfaz REST para consulta de version, catalogo de productos y procesamiento transaccional de ventas.
+  version: 1.0.0
 servers:
   - url: http://localhost:8080
-    description: Servidor de desarrollo local
+    description: Servidor API Spring Boot directo
+  - url: http://localhost:4200/api
+    description: Proxy inverso Nginx del contenedor frontend
 paths:
+  /version:
+    get:
+      summary: Consultar identidad y version activa del artefacto
+      operationId: obtenerVersion
+      responses:
+        "200":
+          description: Informacion de version recuperada exitosamente
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VersionResponse"
   /productos:
     get:
       summary: Listar catalogo de productos
@@ -109,6 +122,22 @@ paths:
                 $ref: "#/components/schemas/ProblemDetail"
 components:
   schemas:
+    VersionResponse:
+      type: object
+      required:
+        - artefacto
+        - version
+        - estado
+      properties:
+        artefacto:
+          type: string
+          example: ventas-tcsw
+        version:
+          type: string
+          example: 1.0.0
+        estado:
+          type: string
+          example: UP
     ProductoRequest:
       type: object
       required:
