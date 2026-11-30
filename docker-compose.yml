@@ -19,6 +19,7 @@ services:
       retries: 12
 
   api:
+    image: tcsw-ventas-api:1.0.0
     build:
       context: .
       dockerfile: Dockerfile.api
@@ -40,6 +41,7 @@ services:
       retries: 15
 
   frontend:
+    image: tcsw-ventas-frontend:1.0.0
     build:
       context: .
       dockerfile: Dockerfile.frontend

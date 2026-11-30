@@ -6,18 +6,18 @@
 
     <groupId>ventas</groupId>
     <artifactId>ventas-tcsw</artifactId>
-    <version>1.0.0-rc</version>
+    <version>1.0.0</version>
     <packaging>jar</packaging>
 
     <name>ventas-tcsw</name>
-    <description>Prototipo de ventas - TCSW: candidato de liberacion v1.0-rc</description>
+    <description>Prototipo de ventas - TCSW: liberacion final v1.0</description>
 
     <properties>
         <maven.compiler.source>11</maven.compiler.source>
         <maven.compiler.target>11</maven.compiler.target>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <junit.jupiter.version>5.10.2</junit.jupiter.version>
-        <sonar.projectVersion>1.0.0-rc</sonar.projectVersion>
+        <sonar.projectVersion>1.0.0</sonar.projectVersion>
         <sonar.coverage.jacoco.xmlReportPaths>target/site/jacoco/jacoco.xml</sonar.coverage.jacoco.xmlReportPaths>
     </properties>
 
